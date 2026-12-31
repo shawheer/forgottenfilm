@@ -101,10 +101,14 @@ export async function POST(request: Request) {
       seen.add(normalized);
       return true;
     });
+    const question = result.data.followUp;
+    const followUp = question && !search.data.answers.some(
+      (answer) => titleKey(answer.question) === titleKey(question.question),
+    ) ? question : null;
     const status = matches.length ? "matches_found"
-      : result.data.followUp ? "needs_more_details" : "no_match";
+      : followUp ? "needs_more_details" : "no_match";
 
-    return Response.json({ ...result.data, matches, status });
+    return Response.json({ ...result.data, matches, followUp, status });
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError") {
       return failure(504, "Gemini took too long. Try again with the same clues.");

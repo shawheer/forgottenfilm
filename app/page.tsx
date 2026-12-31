@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowRight, Check, Clapperboard, Fingerprint, Info, LoaderCircle, RotateCcw, ScanSearch, Search, Sparkles } from "lucide-react";
+import { ArrowDownRight, ArrowRight, Check, Clapperboard, Info, LoaderCircle, RotateCcw, ScanSearch, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { HistoryDrawer } from "../components/history-drawer";
 import { MovieCard } from "../components/movie-card";
@@ -229,8 +229,7 @@ export default function Home() {
           ) : result && request && (
             <section aria-labelledby="results-title" className="results">
               <div className="results-heading">
-                <div><p className="eyebrow"><Fingerprint size={17} aria-hidden="true" /> Investigation</p>
-                  <h2 id="results-title">Possible films</h2></div>
+                <h2 id="results-title">Possible films</h2>
                 <button className="button secondary" type="button" disabled={busy} onClick={() => startOver()}>
                   <RotateCcw size={16} aria-hidden="true" /> New search
                 </button>

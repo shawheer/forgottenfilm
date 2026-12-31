@@ -218,6 +218,7 @@ textarea:focus-visible, input:focus-visible { outline-offset: 1px; }
 .example-button:hover:not(:disabled) { background: #2b2026; border-color: #8e5b60; }
 .example-button svg { color: #f37a72; }
 
+.outcome { position: relative; }
 .outcome:focus { outline: none; }
 .outcome:not(:empty) { padding-bottom: 52px; }
 .notice {
@@ -244,7 +245,6 @@ textarea:focus-visible, input:focus-visible { outline-offset: 1px; }
   overflow-wrap: anywhere;
 }
 
-.results-heading .eyebrow { margin-bottom: 7px; }
 .clue-row { display: grid; gap: 7px; }
 .clue-row h3 { font-size: 14px; font-weight: 750; }
 .chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
@@ -258,6 +258,7 @@ textarea:focus-visible, input:focus-visible { outline-offset: 1px; }
 }
 
 .movie-card { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--border); }
+.movie-card:only-child { max-width: 650px; }
 .movie-top {
   display: flex;
   align-items: center;
