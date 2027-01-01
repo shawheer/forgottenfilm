@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowRight, Check, Clapperboard, Info, LoaderCircle, RotateCcw, ScanSearch, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Bot, Check, Clapperboard, Info, LoaderCircle, Orbit, RotateCcw, Sparkles, TvMinimal } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { HistoryDrawer } from "../components/history-drawer";
 import { MovieCard } from "../components/movie-card";
@@ -8,8 +8,9 @@ import { readHistory, writeHistory, type Investigation } from "../lib/history";
 import { searchLimits, titleKey, type SearchRequest, type SearchResult } from "../lib/search";
 
 const examples = [
-  { label: "A city folds in half", description: "People enter dreams within dreams. In one scene, an entire city street folds up over itself." },
-  { label: "A life on television", description: "A man thinks he lives in an ordinary town, but everyone around him is acting and his life is secretly broadcast on TV." },
+  { icon: Orbit, label: "A city folds in half", description: "People enter dreams within dreams. In one scene, an entire city street folds up over itself." },
+  { icon: TvMinimal, label: "A life on television", description: "A man thinks he lives in an ordinary town, but everyone around him is acting and his life is secretly broadcast on TV." },
+  { icon: Bot, label: "A robot alone on Earth", description: "A small robot spends his days collecting trash on an abandoned Earth. He finds a seedling and meets a sleek white robot." },
 ];
 
 type SearchAttempt = { request: SearchRequest; id: string };
@@ -152,6 +153,7 @@ export default function Home() {
   const request = investigation?.request;
   const result = investigation?.result;
   const followUp = result?.followUp;
+  const validationError = error && !retry ? error : "";
   const detailLimit = (request?.answers.length ?? 0) >= searchLimits.answers;
   const exclusionLimit = (request?.excludedTitles.length ?? 0) >= searchLimits.exclusions;
 
@@ -161,7 +163,7 @@ export default function Home() {
         <div className="header-inner">
           <a className="wordmark" href="/" aria-label="Forgotten Film home">
             <span className="brand-icon"><Clapperboard size={19} aria-hidden="true" /></span>
-            <span>Forgotten<span className="brand-film">Film</span></span>
+            <span>Forgotten Film</span>
           </a>
           <HistoryDrawer busy={busy} onRestore={startOver} onClear={() => writeHistory([])} />
         </div>
@@ -171,37 +173,40 @@ export default function Home() {
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-art" aria-hidden="true" />
           <div className="shell hero-inner">
-            <p className="eyebrow"><ScanSearch size={17} aria-hidden="true" /> Movie finder</p>
-            <h1 id="hero-title">What was <em>that</em><br />movie<span className="accent">?</span></h1>
-            <p className="hero-description">Describe a scene, a character, or even one strange detail. We’ll follow the clues to find your film.</p>
+            <h1 id="hero-title">What was <em>that</em> movie?</h1>
+            <p className="hero-description">Describe a scene, a character, or a detail you remember.</p>
 
             <form className="search-form" onSubmit={submitSearch} aria-busy={busy}>
-              <label htmlFor="movie-memory">What do you remember?</label>
-              <textarea id="movie-memory" ref={descriptionInput} value={description} disabled={busy}
-                maxLength={searchLimits.description} rows={3}
-                placeholder="There was a scene where…"
-                onChange={(event) => { setDescription(event.target.value); setRetry(null); setError(""); }} />
+              <div className="search-entry">
+                <label htmlFor="movie-memory">What do you remember?</label>
+                <textarea id="movie-memory" ref={descriptionInput} value={description} disabled={busy}
+                  maxLength={searchLimits.description} rows={3}
+                  placeholder="There was a scene where…"
+                  aria-invalid={Boolean(validationError)}
+                  aria-describedby={validationError ? "memory-error" : undefined}
+                  onChange={(event) => { setDescription(event.target.value); setRetry(null); setError(""); }} />
+                {validationError && <p id="memory-error" className="error-text" role="alert">{validationError}</p>}
+              </div>
               <div className="search-actions">
                 <span className="character-count">{description.length.toLocaleString("en-US")} / 2,000</span>
                 <button type="submit" className="button primary search-button" disabled={busy}>
-                  {busy ? <LoaderCircle className="spin" size={19} aria-hidden="true" /> : <Search size={19} aria-hidden="true" />}
                   {busy ? "Searching…" : "Find my film"}
-                  {!busy && <ArrowRight size={18} aria-hidden="true" />}
+                  {busy ? <LoaderCircle className="spin" size={18} aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
                 </button>
               </div>
             </form>
 
             <div className="examples">
               <span>Try a clue</span>
-              {examples.map((example) => (
-                <button key={example.label} className="example-button" type="button" disabled={busy}
+              {examples.map(({ icon: Icon, label, description: clue }) => (
+                <button key={label} className="example-button" type="button" disabled={busy}
                   onClick={() => {
-                    setDescription(example.description);
+                    setDescription(clue);
                     setError("");
                     setRetry(null);
                     descriptionInput.current?.focus();
                   }}>
-                  <ArrowDownRight size={15} aria-hidden="true" /> {example.label}
+                  <Icon size={16} aria-hidden="true" /> {label}
                 </button>
               ))}
             </div>
@@ -210,11 +215,11 @@ export default function Home() {
 
         <div ref={outcome} tabIndex={-1} className="shell outcome">
           {busy && <div role="status" className="notice"><LoaderCircle className="spin" size={19} aria-hidden="true" /> Looking for films that fit your clues…</div>}
-          {error && (
+          {error && retry && (
             <div role="alert" className="notice error">
               <Info size={19} aria-hidden="true" />
               <span>{error}</span>
-              {retry && <button type="button" className="button secondary" onClick={() => void runSearch(retry)}>Try again</button>}
+              <button type="button" className="button secondary" onClick={() => void runSearch(retry)}>Try again</button>
             </div>
           )}
           {investigation?.confirmedTitle ? (
@@ -265,7 +270,7 @@ export default function Home() {
                 </details>
               )}
 
-              <section className="refinement" aria-labelledby="refinement-title">
+              <section className="refinement-card" aria-labelledby="refinement-title">
                 <p className="eyebrow"><Sparkles size={16} aria-hidden="true" /> Refine your search</p>
                 <h3 id="refinement-title">{followUp?.question ?? "What else do you remember?"}</h3>
                 {detailLimit ? (
@@ -300,7 +305,6 @@ export default function Home() {
 
       <footer className="site-footer">
         <div className="shell footer-inner">
-          <span><Clapperboard size={16} aria-hidden="true" /> Forgotten Film</span>
           <p><Info size={15} aria-hidden="true" /> Clues are sent to Gemini. Avoid personal information.</p>
         </div>
       </footer>
