@@ -1,17 +1,11 @@
 "use client";
 
-import { ArrowRight, Bot, Check, Clapperboard, Info, LoaderCircle, Orbit, RotateCcw, Sparkles, TvMinimal } from "lucide-react";
+import { ArrowRight, Check, Info, LoaderCircle, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { HistoryDrawer } from "../components/history-drawer";
 import { MovieCard } from "../components/movie-card";
 import { readHistory, writeHistory, type Investigation } from "../lib/history";
 import { searchLimits, titleKey, type SearchRequest, type SearchResult } from "../lib/search";
-
-const examples = [
-  { icon: Orbit, label: "A city folds in half", description: "People enter dreams within dreams. In one scene, an entire city street folds up over itself." },
-  { icon: TvMinimal, label: "A life on television", description: "A man thinks he lives in an ordinary town, but everyone around him is acting and his life is secretly broadcast on TV." },
-  { icon: Bot, label: "A robot alone on Earth", description: "A small robot spends his days collecting trash on an abandoned Earth. He finds a seedling and meets a sleek white robot." },
-];
 
 type SearchAttempt = { request: SearchRequest; id: string };
 
@@ -31,7 +25,8 @@ export default function Home() {
   useEffect(() => {
     if (!busy && moveToOutcome.current) {
       moveToOutcome.current = false;
-      outcome.current?.focus();
+      outcome.current?.focus({ preventScroll: true });
+      outcome.current?.scrollIntoView({ block: "start" });
     }
   }, [busy, investigation, error]);
 
@@ -147,89 +142,82 @@ export default function Home() {
     setRetry(null);
     setStorageNotice("");
     if (entry) moveToOutcome.current = true;
-    else descriptionInput.current?.focus();
+    else {
+      descriptionInput.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
   }
 
   const request = investigation?.request;
   const result = investigation?.result;
   const followUp = result?.followUp;
+  const confirmed = result?.matches.find((movie) => movie.title === investigation?.confirmedTitle);
   const validationError = error && !retry ? error : "";
   const detailLimit = (request?.answers.length ?? 0) >= searchLimits.answers;
   const exclusionLimit = (request?.excludedTitles.length ?? 0) >= searchLimits.exclusions;
 
   return (
     <>
-      <header className="site-header">
-        <div className="header-inner">
-          <a className="wordmark" href="/" aria-label="Forgotten Film home">
-            <span className="brand-icon"><Clapperboard size={19} aria-hidden="true" /></span>
-            <span>Forgotten Film</span>
-          </a>
-          <HistoryDrawer busy={busy} onRestore={startOver} onClear={() => writeHistory([])} />
-        </div>
+      <div className="art" aria-hidden="true" />
+      <header className="site-header page-width">
+        <a className="wordmark" href="/" aria-label="Forgotten Film home">Forgotten Film</a>
+        <HistoryDrawer busy={busy} onRestore={startOver} onClear={() => writeHistory([])} />
       </header>
 
       <main>
         <section className="hero" aria-labelledby="hero-title">
-          <div className="hero-art" aria-hidden="true" />
-          <div className="shell hero-inner">
-            <h1 id="hero-title">What was <em>that</em> movie?</h1>
-            <p className="hero-description">Describe a scene, a character, or a detail you remember.</p>
+          <h1 id="hero-title">What was that movie?</h1>
+          <p className="lead">Describe a scene, a line, or a detail you remember.</p>
 
-            <form className="search-form" onSubmit={submitSearch} aria-busy={busy}>
-              <div className="search-entry">
-                <label htmlFor="movie-memory">What do you remember?</label>
-                <textarea id="movie-memory" ref={descriptionInput} value={description} disabled={busy}
-                  maxLength={searchLimits.description} rows={3}
-                  placeholder="There was a scene where…"
-                  aria-invalid={Boolean(validationError)}
-                  aria-describedby={validationError ? "memory-error" : undefined}
-                  onChange={(event) => { setDescription(event.target.value); setRetry(null); setError(""); }} />
-                {validationError && <p id="memory-error" className="error-text" role="alert">{validationError}</p>}
-              </div>
-              <div className="search-actions">
-                <span className="character-count">{description.length.toLocaleString("en-US")} / 2,000</span>
-                <button type="submit" className="button primary search-button" disabled={busy}>
-                  {busy ? "Searching…" : "Find my film"}
-                  {busy ? <LoaderCircle className="spin" size={18} aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
-                </button>
-              </div>
-            </form>
-
-            <div className="examples">
-              <span>Try a clue</span>
-              {examples.map(({ icon: Icon, label, description: clue }) => (
-                <button key={label} className="example-button" type="button" disabled={busy}
-                  onClick={() => {
-                    setDescription(clue);
-                    setError("");
-                    setRetry(null);
-                    descriptionInput.current?.focus();
-                  }}>
-                  <Icon size={16} aria-hidden="true" /> {label}
-                </button>
-              ))}
+          <form className="composer glass" onSubmit={submitSearch} aria-busy={busy}>
+            <label htmlFor="movie-memory">What do you remember?</label>
+            <textarea id="movie-memory" ref={descriptionInput} value={description} disabled={busy}
+              maxLength={searchLimits.description} rows={3}
+              placeholder="There was a scene where…"
+              aria-invalid={Boolean(validationError)}
+              aria-describedby={validationError ? "memory-error" : undefined}
+              onChange={(event) => { setDescription(event.target.value); setRetry(null); setError(""); }} />
+            {validationError && <p id="memory-error" className="error-text" role="alert">{validationError}</p>}
+            <div className="composer-footer">
+              <span className="counter">{description.length.toLocaleString("en-US")} / 2,000</span>
+              <button type="submit" className="button primary search-button" disabled={busy}>
+                {busy ? "Searching…" : "Find my film"}
+                {busy ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : <span aria-hidden="true">→</span>}
+              </button>
             </div>
-          </div>
+          </form>
+
+          <p className="example">Try a clue
+            <button type="button" disabled={busy} onClick={() => {
+              setDescription("People enter dreams within dreams. In one scene, a city street folds over itself.");
+              setError("");
+              setRetry(null);
+              descriptionInput.current?.focus();
+            }}>
+              A city folds in half <span aria-hidden="true">↗</span>
+            </button>
+          </p>
         </section>
 
-        <div ref={outcome} tabIndex={-1} className="shell outcome">
-          {busy && <div role="status" className="notice"><LoaderCircle className="spin" size={19} aria-hidden="true" /> Looking for films that fit your clues…</div>}
+        <div ref={outcome} tabIndex={-1} className="outcome">
+          {busy && <div role="status" className="notice glass"><LoaderCircle className="spin" size={19} aria-hidden="true" /> Looking for films that fit your clues…</div>}
           {error && retry && (
-            <div role="alert" className="notice error">
+            <div role="alert" className="notice glass error">
               <Info size={19} aria-hidden="true" />
               <span>{error}</span>
               <button type="button" className="button secondary" onClick={() => void runSearch(retry)}>Try again</button>
             </div>
           )}
-          {investigation?.confirmedTitle ? (
-            <section aria-labelledby="confirmed-title" className="confirmation">
-              <p className="eyebrow"><Check size={18} aria-hidden="true" /> Confirmed by you</p>
-              <h2 id="confirmed-title">{investigation.confirmedTitle}</h2>
-              <p>{storageNotice || "This search is saved in your history."}</p>
-              <button className="button primary" type="button" disabled={busy} onClick={() => startOver()}>
-                <RotateCcw size={16} aria-hidden="true" /> New search
-              </button>
+          {confirmed ? (
+            <section aria-labelledby="confirmed-title" className="results">
+              <div className="results-heading">
+                <h2 id="confirmed-title"><Check size={22} aria-hidden="true" /> Confirmed by you</h2>
+                <button className="button secondary" type="button" disabled={busy} onClick={() => startOver()}>
+                  <RotateCcw size={16} aria-hidden="true" /> New search
+                </button>
+              </div>
+              <MovieCard movie={confirmed} />
+              <p className="muted">{storageNotice || "This search is saved in your history."}</p>
             </section>
           ) : result && request && (
             <section aria-labelledby="results-title" className="results">
@@ -239,7 +227,7 @@ export default function Home() {
                   <RotateCcw size={16} aria-hidden="true" /> New search
                 </button>
               </div>
-              {description.trim() !== request.description && <p className="notice">These results are for your last search. Select Find my film to search the edited description.</p>}
+              {description.trim() !== request.description && <p className="notice glass">These results are for your last search. Select Find my film to search the edited description.</p>}
               {result.clues.length > 0 && (
                 <div className="clue-row"><h3>Your clues</h3>
                   <ul className="chips">{result.clues.map((clue, index) => <li key={index}>{clue}</li>)}</ul>
@@ -248,13 +236,14 @@ export default function Home() {
               {result.matches.length ? (
                 <div className="movie-grid">
                   {result.matches.map((movie) => (
-                    <MovieCard key={titleKey(movie.title)} movie={movie} busy={busy}
-                      onConfirm={() => confirm(movie.title)} onReject={() => reject(movie.title)}
-                      rejectDisabled={exclusionLimit} />
+                    <MovieCard key={titleKey(movie.title)} movie={movie} actions={{
+                      busy, rejectDisabled: exclusionLimit,
+                      onConfirm: () => confirm(movie.title), onReject: () => reject(movie.title),
+                    }} />
                   ))}
                 </div>
               ) : (
-                <p className="notice">
+                <p className="notice glass">
                   {request.excludedTitles.length ? "No candidates left. Refine the search to look for other films."
                     : result.status === "needs_more_details" ? "A little more detail could help narrow this down."
                       : "No plausible films came up. Try adding another detail."}
@@ -270,8 +259,8 @@ export default function Home() {
                 </details>
               )}
 
-              <section className="refinement-card" aria-labelledby="refinement-title">
-                <p className="eyebrow"><Sparkles size={16} aria-hidden="true" /> Refine your search</p>
+              <section className="refinement-card glass" aria-labelledby="refinement-title">
+                <p className="eyebrow">Refine your search</p>
                 <h3 id="refinement-title">{followUp?.question ?? "What else do you remember?"}</h3>
                 {detailLimit ? (
                   <p className="muted">You’ve added eight details. Start a new search to try a different description.</p>
@@ -304,9 +293,17 @@ export default function Home() {
       </main>
 
       <footer className="site-footer">
-        <div className="shell footer-inner">
-          <p><Info size={15} aria-hidden="true" /> Clues are sent to Gemini. Avoid personal information.</p>
-        </div>
+        <p>Clues are sent to Gemini. Avoid personal information.</p>
+        {Boolean(result?.matches.length) && (
+          <details className="credits">
+            <summary>Poster credits</summary>
+            <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">
+              <img src="/tmdb.svg" width="100" height="13" alt="TMDB" />
+            </a>
+            <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+            <p>Poster paths and IDs adapted from <a href="https://www.kaggle.com/datasets/alanvourch/tmdb-movies-daily-updates">Alan Vourc’h’s TMDB dataset</a> (<a href="/films/LICENSE.txt">Apache 2.0</a>). Rotten Tomatoes IDs via Wikidata.</p>
+          </details>
+        )}
       </footer>
     </>
   );

@@ -36,3 +36,24 @@ Up to 15 recent investigations are stored in the browser and can be cleared from
 | Submit too little text or encounter a quota error | Clear feedback, preserved clues, and a retry option for service errors |
 
 Record the actual outcomes and capture the deployed app for the report and demo after testing with a configured Gemini project.
+
+## Ticket artwork and links
+
+Search still makes a single Gemini request. Each ticket uses its title and release year to look up a small static JSON file hosted with the app. The browser reuses that file across searches in the same session. No movie API key or extra model prompt is needed. The browser loads available poster images from TMDB with the referrer suppressed. Search clues stay out of poster requests and outbound links.
+
+The index uses normalized title and year pairs and skips collisions in the selected records. Exact matches can open Letterboxd via TMDB ID, IMDb via title ID and Rotten Tomatoes via movie slug. For missing identifiers, the corresponding link searches the site by title. A missing year, unmatched title, or unavailable image leaves the typographic cover visible. Catalogue coverage, external links and image availability may change.
+
+### Data sources and refresh
+
+The files in `public/films` are a filtered, modified extract of [TMDB Movies Dataset by Alan Vourc’h](https://www.kaggle.com/datasets/alanvourch/tmdb-movies-daily-updates) under the [Apache License 2.0](public/films/LICENSE.txt). They contain normalized lookup keys and TMDB, IMDb, Rotten Tomatoes and poster identifiers. Rotten Tomatoes IDs come from [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) under CC0. Poster artwork belongs to its respective rights holders. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+The generated files are committed, so deployment needs no data downloads. To regenerate them, download the dataset ZIP and save the following [Wikidata query](https://query.wikidata.org/) as SPARQL Results XML.
+
+```sparql
+SELECT ?imdb ?rt WHERE {
+  ?item wdt:P1258 ?rt; wdt:P345 ?imdb.
+  FILTER(STRSTARTS(?rt, "m/"))
+}
+```
+
+Run `python3 scripts/catalogue.py /path/to/movies.zip /path/to/results.xml`. Only released films with at least 40 TMDB votes are included. Keep the original downloads outside the repository.

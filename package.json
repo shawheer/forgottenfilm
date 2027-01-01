@@ -12,9 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "^6.0.2",
-    "@fontsource/barlow-condensed": "^6.0.2",
-    "@fontsource/instrument-serif": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.2",
     "lucide-react": "^0.577.0",
     "next": "^16.2.0",
     "react": "^19.2.0",
